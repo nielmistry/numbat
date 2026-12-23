@@ -48,6 +48,7 @@ and — where sensible — units allow for [binary prefixes](https://en.wikipedi
 | `Energy` | [Calorie](https://en.wikipedia.org/wiki/Calorie) | `cal`, `calorie`, `calories` |
 | `Energy` | [Electron volt](https://en.wikipedia.org/wiki/Electronvolt) | `electronvolt`, `electronvolts`, `eV` |
 | `Energy` | [Erg](https://en.wikipedia.org/wiki/Erg) | `erg`, `ergs` |
+| `Energy` | [Foe](https://en.wikipedia.org/wiki/Foe_(unit)) | `foe` <br/> (`use extra::astronomy`) |
 | `Energy` | [Hartree](https://en.wikipedia.org/wiki/Hartree) | `hartree`, `hartrees` <br/> (`use units::hartree`) |
 | `Energy` | [Joule](https://en.wikipedia.org/wiki/Joule) | `J`, `joule`, `joules` |
 | `Energy` | [Planck energy](https://en.wikipedia.org/wiki/Planck_energy) | `planck_energy` |
@@ -223,6 +224,7 @@ and — where sensible — units allow for [binary prefixes](https://en.wikipedi
 | `Velocity` | [Kilometres per hour](https://en.wikipedia.org/wiki/Kilometres_per_hour) | `kph` |
 | `Velocity` | [Miles per hour](https://en.wikipedia.org/wiki/Miles_per_hour) | `mph` |
 | `Voltage` | [Volt](https://en.wikipedia.org/wiki/Volt) | `V`, `volt`, `volts` |
+| `Volume` | [Oil barrel](https://en.wikipedia.org/wiki/Barrel_(unit)#Oil_barrel) | `barrel`, `barrels` |
 | `Volume` | [Cubic centimetre](https://en.wikipedia.org/wiki/Cubic_centimetre) | `cc`, `ccm` |
 | `Volume` | [US cup](https://en.wikipedia.org/wiki/Cup_(unit)) | `cup`, `cups` |
 | `Volume` | [US fluid ounce](https://en.wikipedia.org/wiki/Fluid_ounce) | `floz`, `fluidounce`, `fluidounces` |

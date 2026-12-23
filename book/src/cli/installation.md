@@ -16,8 +16,8 @@ Download the latest `.deb` package from [the release page](https://github.com/sh
 and install it via `dpkg`. For example:
 
 ``` bash
-curl -LO https://github.com/sharkdp/numbat/releases/download/v1.23.0/numbat_1.23.0_amd64.deb
-sudo dpkg -i numbat_1.23.0_amd64.deb
+curl -LO https://github.com/sharkdp/numbat/releases/download/v1.24.0/numbat_1.24.0_amd64.deb
+sudo dpkg -i numbat_1.24.0_amd64.deb
 ```
 
 Alternatively, if you want automatic updates, you can use a community-maintained [Numbat PPA](https://launchpad.net/~apandada1/+archive/ubuntu/numbat). The PPA only hosts packages for the `amd64`/`x86_64` architecture.
@@ -30,18 +30,11 @@ sudo apt install numbat
 
 ### Arch Linux
 
-In Arch Linux and Arch based distributions, you can install the
-[prebuilt package of Numbat](https://aur.archlinux.org/packages/numbat-bin) from the AUR for the `x86_64` architecture:
+On Arch Linux, install the [Numbat package](https://archlinux.org/packages/extra/x86_64/numbat/)
+from the official Extra repository:
 
 ``` bash
-yay -S numbat-bin
-```
-
-You can also install the [numbat](https://aur.archlinux.org/packages/numbat)
-AUR package, which will download the source and compile it. It works on all architectures.
-
-``` bash
-yay -S numbat
+sudo pacman -S numbat
 ```
 
 ### Void Linux

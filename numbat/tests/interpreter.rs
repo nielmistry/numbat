@@ -635,6 +635,15 @@ fn test_full_simplify() {
     expect_output("1 dpi * 1 in", "1 dot");
     expect_output("1 mph * 1 hour", "1 mi");
     expect_output("1 dot / 96 dpi", "0.0104167 in");
+
+    // Regression test for https://github.com/sharkdp/numbat/issues/873:
+    // nested derived units with fractional exponents must be reduced before
+    // computing the target exponent used for automatic unit simplification.
+    expect_output(
+        "elementary_charge * (magnetic_flux_quantum / planck_time / planck_length) \
+         + elementary_charge * speed_of_light * (magnetic_flux_quantum / planck_length^2)",
+        "7.60426e+44 N",
+    );
 }
 
 #[test]
@@ -650,6 +659,41 @@ fn test_prefixes() {
     expect_output("yottahertz yoctosecond", "1");
     expect_output("ronnahertz rontosecond", "1");
     expect_output("quettahertz quectosecond", "1");
+}
+
+#[test]
+fn test_units_in_callable_position() {
+    // The callable of a call can be an arbitrary expression, and unit names
+    // inside it need to be recognized just like anywhere else.
+    expect_output(
+        "fn identity(x: Length) -> Length = x
+         fn pick(d: Length) -> Fn[(Length) -> Length] = identity
+         pick(1 metre)(2 metre)",
+        "2 m",
+    );
+
+    // … including prefixed units and aliases
+    expect_output(
+        "fn identity(x: Length) -> Length = x
+         fn pick(d: Length) -> Fn[(Length) -> Length] = identity
+         pick(1 kilometre)(2 m)",
+        "2 m",
+    );
+
+    // … and the °C/°F syntax, which is desugared by the same pass
+    expect_output(
+        "fn identity(x: Length) -> Length = x
+         fn pick(t: Temperature) -> Fn[(Length) -> Length] = identity
+         pick(20 °C)(2 metre)",
+        "2 m",
+    );
+
+    // The callable does not have to be a call itself
+    expect_output(
+        "fn identity(x: Length) -> Length = x
+         (if 1 metre > 0 metre then identity else identity)(2 metre)",
+        "2 m",
+    );
 }
 
 #[test]
@@ -756,6 +800,20 @@ error: while type checking
   │             ^^^^^^^ Unknown dimension 'Velocty'
   │
   = Did you mean 'Velocity'?
+"###
+    );
+
+    // Partial dimension name that is a substring of the correct one
+    assert_snapshot!(
+        get_diagnostic_output("let density: Density = 1.24 g/cm³"),
+        @r###"
+error: while type checking
+  ┌─ <internal:3>:1:14
+  │
+1 │ let density: Density = 1.24 g/cm³
+  │              ^^^^^^^ Unknown dimension 'Density'
+  │
+  = Did you mean 'MassDensity'?
 "###
     );
 }
