@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <meta name="description" content="High precision scientific calculator with full support for physical units">
     <meta name="keywords" content="calculator,scientific,math,physics,unit,conversion,quantity,SI,imperial,precision">
     <meta name="author" content="David Peter">
@@ -33,6 +33,31 @@
       <!-- Use a "skeleton" loader to prevent layout shifts after the terminal loads into the screen. -->
       <div id="skeleton-loader" class="skeleton-loader"></div>
       <div id="terminal"></div>
+      <div id="mobile-input-bar" aria-label="Mobile calculator input">
+        <div id="mobile-completions" class="mobile-completions hidden" role="listbox" aria-label="Completions"></div>
+        <div class="mobile-toolbar" role="toolbar" aria-label="Quick actions">
+          <button type="button" id="mobile-btn-prev" class="mobile-tool-btn" aria-label="Previous history item" title="Previous">&uarr;</button>
+          <button type="button" id="mobile-btn-next" class="mobile-tool-btn" aria-label="Next history item" title="Next">&darr;</button>
+          <button type="button" id="mobile-btn-tab" class="mobile-tool-btn" aria-label="Complete or convert unicode" title="Complete">Tab</button>
+          <button type="button" id="mobile-btn-copy" class="mobile-tool-btn" aria-label="Copy last result" title="Copy last result">Copy</button>
+          <button type="button" id="mobile-btn-paste" class="mobile-tool-btn" aria-label="Paste from clipboard" title="Paste">Paste</button>
+          <button type="button" id="mobile-btn-clear" class="mobile-tool-btn" aria-label="Clear terminal" title="Clear">Clear</button>
+        </div>
+        <form id="mobile-input-form" autocomplete="off">
+          <span class="mobile-prompt" aria-hidden="true">&gt;&gt;&gt;</span>
+          <textarea
+            id="mobile-input"
+            rows="1"
+            placeholder="e.g. 5 km -> mi"
+            autocapitalize="off"
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
+            enterkeyhint="send"
+          ></textarea>
+          <button type="submit" id="mobile-btn-run" aria-label="Run expression" title="Run">&#8629;</button>
+        </form>
+      </div>
       <p class="links"><a href="https://numbat.dev/docs/">Documentation</a> &bull; <a href="https://numbat.dev/docs/examples/example-numbat_syntax/">Syntax reference</a> &bull; <a href="https://numbat.dev/docs/web/usage/">Commands and key bindings</a> &bull; <a href="https://github.com/sharkdp/numbat">Source code</a></p>
     </div>
     <a target="_blank" href="https://github.com/sharkdp/numbat" class="github-corner" aria-label="View source on Github">
