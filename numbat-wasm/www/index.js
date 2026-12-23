@@ -171,10 +171,32 @@ function setupMobileExperience(term) {
     const btnCopy = document.getElementById("mobile-btn-copy");
     const btnPaste = document.getElementById("mobile-btn-paste");
     const btnClear = document.getElementById("mobile-btn-clear");
+    const btnRun = document.getElementById("mobile-btn-run");
 
     if (!contentEl || !terminalEl || !form || !input) {
         return;
     }
+
+    // Prevent buttons from stealing focus from #mobile-input so the mobile keyboard stays open.
+    function keepInputFocus(el) {
+        if (!el) {
+            return;
+        }
+        el.addEventListener("pointerdown", function (e) {
+            e.preventDefault();
+        });
+        el.addEventListener("mousedown", function (e) {
+            e.preventDefault();
+        });
+    }
+
+    function ensureInputFocused() {
+        if (document.activeElement !== input) {
+            input.focus();
+        }
+    }
+
+    [btnPrev, btnNext, btnTab, btnCopy, btnPaste, btnClear, btnRun].forEach(keepInputFocus);
 
     let historyIndex = -1;
     let draftInput = "";
@@ -293,7 +315,7 @@ function setupMobileExperience(term) {
     function submitMobileInput() {
         const value = input.value;
         if (value.trim() === "") {
-            input.focus();
+            ensureInputFocused();
             return;
         }
 
@@ -303,12 +325,11 @@ function setupMobileExperience(term) {
         input.value = "";
         autoResizeInput();
 
-        // Keep jQuery Terminal unfocused so the native input retains focus cleanly
+        // Terminal is disabled on mobile, so exec() runs without touching #mobile-input focus.
         term.exec(value);
-        term.focus(false);
         requestAnimationFrame(() => {
             scrollTerminalToBottom();
-            input.focus();
+            ensureInputFocused();
         });
     }
 
@@ -419,9 +440,11 @@ function setupMobileExperience(term) {
             return;
         }
 
-        const completions = numbat.get_completions_for(before);
+        const tokenMatch = before.match(/([a-zA-Z0-9_°µα-ωΑ-Ω\\]+)$/);
+        const token = tokenMatch ? tokenMatch[0] : "";
+        const completions = token ? numbat.get_completions_for(token) : [];
         if (!completions || completions.length === 0) {
-            input.focus();
+            ensureInputFocused();
             return;
         }
 
@@ -437,13 +460,14 @@ function setupMobileExperience(term) {
             pill.className = "mobile-completion-pill";
             pill.textContent = candidate;
             pill.setAttribute("role", "option");
+            keepInputFocus(pill);
             pill.addEventListener("click", function () {
                 replaceTokenBeforeCursor(candidate);
             });
             completionsEl.appendChild(pill);
         }
         completionsEl.classList.remove("hidden");
-        input.focus();
+        ensureInputFocused();
     });
 
     function getLastOutputText() {
