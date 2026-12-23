@@ -158,8 +158,24 @@ function setup() {
     });
 }
 
+function isTouchMobileDevice() {
+    const ua = navigator.userAgent || "";
+    const isIPadUA = /iPad/i.test(ua);
+    // iPadOS 13+ Safari reports a desktop Mac UA by default, but exposes multi-touch.
+    const isIPadOS = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+    const isAndroid = /Android/i.test(ua);
+    const isCoarseOnly =
+        window.matchMedia("(pointer: coarse)").matches &&
+        window.matchMedia("(hover: none)").matches;
+    return isIPadUA || isIPadOS || isAndroid || isCoarseOnly;
+}
+
 function setupMobileExperience(term) {
     const mobileQuery = window.matchMedia("(max-width: 600px)");
+    const forceTouchMobile = isTouchMobileDevice();
+    function isMobileMode() {
+        return forceTouchMobile || mobileQuery.matches;
+    }
     const contentEl = document.getElementById("content");
     const terminalEl = document.getElementById("terminal");
     const form = document.getElementById("mobile-input-form");
@@ -236,7 +252,7 @@ function setupMobileExperience(term) {
     }
 
     function syncVisualViewport() {
-        if (!mobileQuery.matches) {
+        if (!isMobileMode()) {
             contentEl.style.height = "";
             contentEl.style.top = "";
             return;
@@ -257,6 +273,7 @@ function setupMobileExperience(term) {
     }
 
     function applyMobileMode(isMobile) {
+        document.documentElement.classList.toggle("mobile-input-active", isMobile);
         document.body.classList.toggle("mobile-input-active", isMobile);
         if (isMobile) {
             term.focus(false);
@@ -273,26 +290,26 @@ function setupMobileExperience(term) {
 
     // Prevent jQuery Terminal from stealing focus when tapping output on mobile
     terminalEl.addEventListener("pointerdown", function (e) {
-        if (mobileQuery.matches) {
+        if (isMobileMode()) {
             e.stopPropagation();
         }
     }, true);
 
     terminalEl.addEventListener("touchstart", function (e) {
-        if (mobileQuery.matches) {
+        if (isMobileMode()) {
             e.stopPropagation();
         }
     }, true);
 
     terminalEl.addEventListener("click", function (e) {
-        if (mobileQuery.matches && e.target.tagName !== "A") {
+        if (isMobileMode() && e.target.tagName !== "A") {
             e.stopPropagation();
         }
     }, true);
 
     // Prevent browser window drift when focusing input on iOS Safari
     window.addEventListener("scroll", function () {
-        if (mobileQuery.matches && (window.scrollX !== 0 || window.scrollY !== 0)) {
+        if (isMobileMode() && (window.scrollX !== 0 || window.scrollY !== 0)) {
             window.scrollTo(0, 0);
         }
     }, { passive: true });
@@ -304,12 +321,12 @@ function setupMobileExperience(term) {
     window.addEventListener("resize", syncVisualViewport);
 
     if (typeof mobileQuery.addEventListener === "function") {
-        mobileQuery.addEventListener("change", function (e) {
-            applyMobileMode(e.matches);
+        mobileQuery.addEventListener("change", function () {
+            applyMobileMode(isMobileMode());
         });
     } else if (typeof mobileQuery.addListener === "function") {
-        mobileQuery.addListener(function (e) {
-            applyMobileMode(e.matches);
+        mobileQuery.addListener(function () {
+            applyMobileMode(isMobileMode());
         });
     }
 
@@ -569,7 +586,7 @@ function setupMobileExperience(term) {
         ensureInputFocused();
     });
 
-    applyMobileMode(mobileQuery.matches);
+    applyMobileMode(isMobileMode());
 }
 
 var numbat;
