@@ -168,6 +168,7 @@ function setupMobileExperience(term) {
     const btnPrev = document.getElementById("mobile-btn-prev");
     const btnNext = document.getElementById("mobile-btn-next");
     const btnTab = document.getElementById("mobile-btn-tab");
+    const btnArrow = document.getElementById("mobile-btn-arrow");
     const btnCopy = document.getElementById("mobile-btn-copy");
     const btnPaste = document.getElementById("mobile-btn-paste");
     const btnClear = document.getElementById("mobile-btn-clear");
@@ -196,7 +197,7 @@ function setupMobileExperience(term) {
         }
     }
 
-    [btnPrev, btnNext, btnTab, btnCopy, btnPaste, btnClear, btnRun].forEach(keepInputFocus);
+    [btnPrev, btnNext, btnTab, btnArrow, btnCopy, btnPaste, btnClear, btnRun].forEach(keepInputFocus);
 
     let historyIndex = -1;
     let draftInput = "";
@@ -545,10 +546,27 @@ function setupMobileExperience(term) {
         input.focus();
     });
 
+    btnArrow.addEventListener("click", function () {
+        const start = input.selectionStart != null ? input.selectionStart : input.value.length;
+        const end = input.selectionEnd != null ? input.selectionEnd : start;
+        const before = input.value.slice(0, start);
+        const after = input.value.slice(end);
+        const needsLeadingSpace = before.length > 0 && !/\s$/.test(before);
+        const needsTrailingSpace = after.length === 0 || !/^\s/.test(after);
+        const insertText = (needsLeadingSpace ? " " : "") + "->" + (needsTrailingSpace ? " " : "");
+        input.value = before + insertText + after;
+        const nextPos = start + insertText.length;
+        ensureInputFocused();
+        input.setSelectionRange(nextPos, nextPos);
+        historyIndex = -1;
+        autoResizeInput();
+        hideCompletions();
+    });
+
     btnClear.addEventListener("click", function () {
         term.clear();
         hideCompletions();
-        input.focus();
+        ensureInputFocused();
     });
 
     applyMobileMode(mobileQuery.matches);
