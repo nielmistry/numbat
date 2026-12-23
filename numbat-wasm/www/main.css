@@ -396,19 +396,20 @@ p.links a {
         font-family: 'Fira Mono', monospace;
         font-weight: 700;
         font-size: 15px;
-        line-height: 24px;
+        line-height: 32px;
         color: #f1f1f0;
         user-select: none;
-        padding-bottom: 2px;
     }
 
     #mobile-input {
         flex: 1 1 auto;
         min-width: 0;
-        min-height: 28px;
+        box-sizing: border-box;
+        height: 32px;
+        min-height: 32px;
         max-height: 112px;
         margin: 0;
-        padding: 2px 0;
+        padding: 4px 0;
         border: none;
         outline: none;
         resize: none;
