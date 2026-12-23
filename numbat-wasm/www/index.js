@@ -110,6 +110,8 @@ function setup() {
         document.getElementById("skeleton-loader").classList.add("hidden");
         document.getElementById("terminal").classList.remove("hidden");
 
+        setupMobileExperience(term);
+
         // evaluate expression in query string if supplied (via opensearch)
         if (location.search) {
             var queryParams = new URLSearchParams(location.search);
@@ -123,6 +125,378 @@ function setup() {
             }
         }
     });
+}
+
+function setupMobileExperience(term) {
+    const mobileQuery = window.matchMedia("(max-width: 600px)");
+    const contentEl = document.getElementById("content");
+    const terminalEl = document.getElementById("terminal");
+    const form = document.getElementById("mobile-input-form");
+    const input = document.getElementById("mobile-input");
+    const completionsEl = document.getElementById("mobile-completions");
+    const btnPrev = document.getElementById("mobile-btn-prev");
+    const btnNext = document.getElementById("mobile-btn-next");
+    const btnTab = document.getElementById("mobile-btn-tab");
+    const btnCopy = document.getElementById("mobile-btn-copy");
+    const btnPaste = document.getElementById("mobile-btn-paste");
+    const btnClear = document.getElementById("mobile-btn-clear");
+
+    if (!contentEl || !terminalEl || !form || !input) {
+        return;
+    }
+
+    let historyIndex = -1;
+    let draftInput = "";
+    let feedbackTimers = new WeakMap();
+    let lastViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+    function scrollTerminalToBottom() {
+        const scroller = terminalEl.querySelector(".terminal-scroller");
+        if (scroller) {
+            scroller.scrollTop = scroller.scrollHeight;
+        }
+    }
+
+    function autoResizeInput() {
+        input.style.height = "auto";
+        input.style.height = Math.min(input.scrollHeight, 112) + "px";
+    }
+
+    function hideCompletions() {
+        completionsEl.innerHTML = "";
+        completionsEl.classList.add("hidden");
+    }
+
+    function flashButton(btn, label, originalLabel) {
+        const prevTimer = feedbackTimers.get(btn);
+        if (prevTimer) {
+            clearTimeout(prevTimer);
+        }
+        btn.textContent = label;
+        btn.classList.add("is-feedback");
+        const timer = setTimeout(() => {
+            btn.textContent = originalLabel;
+            btn.classList.remove("is-feedback");
+        }, 1400);
+        feedbackTimers.set(btn, timer);
+    }
+
+    function syncVisualViewport() {
+        if (!mobileQuery.matches) {
+            contentEl.style.height = "";
+            contentEl.style.top = "";
+            return;
+        }
+
+        const vv = window.visualViewport;
+        if (vv) {
+            contentEl.style.height = vv.height + "px";
+            contentEl.style.top = vv.offsetTop + "px";
+            if (vv.height < lastViewportHeight) {
+                requestAnimationFrame(scrollTerminalToBottom);
+            }
+            lastViewportHeight = vv.height;
+        } else {
+            contentEl.style.height = window.innerHeight + "px";
+            contentEl.style.top = "0px";
+        }
+    }
+
+    function applyMobileMode(isMobile) {
+        document.body.classList.toggle("mobile-input-active", isMobile);
+        if (isMobile) {
+            term.focus(false);
+            term.disable();
+            syncVisualViewport();
+            requestAnimationFrame(scrollTerminalToBottom);
+        } else {
+            contentEl.style.height = "";
+            contentEl.style.top = "";
+            hideCompletions();
+            term.enable();
+        }
+    }
+
+    // Prevent jQuery Terminal from stealing focus when tapping output on mobile
+    terminalEl.addEventListener("pointerdown", function (e) {
+        if (mobileQuery.matches) {
+            e.stopPropagation();
+        }
+    }, true);
+
+    terminalEl.addEventListener("touchstart", function (e) {
+        if (mobileQuery.matches) {
+            e.stopPropagation();
+        }
+    }, true);
+
+    terminalEl.addEventListener("click", function (e) {
+        if (mobileQuery.matches && e.target.tagName !== "A") {
+            e.stopPropagation();
+        }
+    }, true);
+
+    // Prevent browser window drift when focusing input on iOS Safari
+    window.addEventListener("scroll", function () {
+        if (mobileQuery.matches && (window.scrollX !== 0 || window.scrollY !== 0)) {
+            window.scrollTo(0, 0);
+        }
+    }, { passive: true });
+
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", syncVisualViewport);
+        window.visualViewport.addEventListener("scroll", syncVisualViewport);
+    }
+    window.addEventListener("resize", syncVisualViewport);
+
+    if (typeof mobileQuery.addEventListener === "function") {
+        mobileQuery.addEventListener("change", function (e) {
+            applyMobileMode(e.matches);
+        });
+    } else if (typeof mobileQuery.addListener === "function") {
+        mobileQuery.addListener(function (e) {
+            applyMobileMode(e.matches);
+        });
+    }
+
+    function submitMobileInput() {
+        const value = input.value;
+        if (value.trim() === "") {
+            input.focus();
+            return;
+        }
+
+        hideCompletions();
+        historyIndex = -1;
+        draftInput = "";
+        input.value = "";
+        autoResizeInput();
+
+        // Keep jQuery Terminal unfocused so the native input retains focus cleanly
+        term.exec(value);
+        term.focus(false);
+        requestAnimationFrame(() => {
+            scrollTerminalToBottom();
+            input.focus();
+        });
+    }
+
+    form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        submitMobileInput();
+    });
+
+    input.addEventListener("input", function () {
+        historyIndex = -1;
+        autoResizeInput();
+        hideCompletions();
+    });
+
+    input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            submitMobileInput();
+        } else if (e.key === "Escape") {
+            hideCompletions();
+        }
+    });
+
+    input.addEventListener("focus", function () {
+        setTimeout(() => {
+            syncVisualViewport();
+            scrollTerminalToBottom();
+        }, 120);
+    });
+
+    function getHistoryItems() {
+        try {
+            return term.history().data();
+        } catch (_err) {
+            return [];
+        }
+    }
+
+    btnPrev.addEventListener("click", function () {
+        const items = getHistoryItems();
+        if (items.length === 0) {
+            return;
+        }
+        if (historyIndex === -1) {
+            draftInput = input.value;
+            historyIndex = items.length - 1;
+        } else if (historyIndex > 0) {
+            historyIndex -= 1;
+        }
+        input.value = items[historyIndex] || "";
+        autoResizeInput();
+        hideCompletions();
+        input.focus();
+        const len = input.value.length;
+        input.setSelectionRange(len, len);
+    });
+
+    btnNext.addEventListener("click", function () {
+        const items = getHistoryItems();
+        if (historyIndex === -1) {
+            return;
+        }
+        if (historyIndex < items.length - 1) {
+            historyIndex += 1;
+            input.value = items[historyIndex] || "";
+        } else {
+            historyIndex = -1;
+            input.value = draftInput;
+        }
+        autoResizeInput();
+        hideCompletions();
+        input.focus();
+        const len = input.value.length;
+        input.setSelectionRange(len, len);
+    });
+
+    function replaceTokenBeforeCursor(replacement) {
+        const cursor = input.selectionStart != null ? input.selectionStart : input.value.length;
+        const end = input.selectionEnd != null ? input.selectionEnd : cursor;
+        const before = input.value.slice(0, cursor);
+        const after = input.value.slice(end);
+        const tokenMatch = before.match(/([a-zA-Z0-9_°µα-ωΑ-Ω\\]+)$/);
+        const start = tokenMatch ? cursor - tokenMatch[0].length : cursor;
+        input.value = input.value.slice(0, start) + replacement + after;
+        const newPos = start + replacement.length;
+        input.focus();
+        input.setSelectionRange(newPos, newPos);
+        autoResizeInput();
+        hideCompletions();
+    }
+
+    btnTab.addEventListener("click", function () {
+        const cursor = input.selectionStart != null ? input.selectionStart : input.value.length;
+        const before = input.value.slice(0, cursor);
+        const after = input.value.slice(cursor);
+
+        // First try unicode completion (e.g., \alpha -> α)
+        const unicodeResult = numbat.get_unicode_completion(before);
+        if (unicodeResult.length === 2) {
+            const patternLen = unicodeResult[0];
+            const replacement = unicodeResult[1];
+            const prefix = before.slice(0, -patternLen) + replacement;
+            input.value = prefix + after;
+            input.focus();
+            input.setSelectionRange(prefix.length, prefix.length);
+            autoResizeInput();
+            hideCompletions();
+            return;
+        }
+
+        const completions = numbat.get_completions_for(before);
+        if (!completions || completions.length === 0) {
+            input.focus();
+            return;
+        }
+
+        if (completions.length === 1) {
+            replaceTokenBeforeCursor(completions[0]);
+            return;
+        }
+
+        completionsEl.innerHTML = "";
+        for (const candidate of completions.slice(0, 20)) {
+            const pill = document.createElement("button");
+            pill.type = "button";
+            pill.className = "mobile-completion-pill";
+            pill.textContent = candidate;
+            pill.setAttribute("role", "option");
+            pill.addEventListener("click", function () {
+                replaceTokenBeforeCursor(candidate);
+            });
+            completionsEl.appendChild(pill);
+        }
+        completionsEl.classList.remove("hidden");
+        input.focus();
+    });
+
+    function getLastOutputText() {
+        const outputNodes = terminalEl.querySelectorAll(".terminal-output > div:not(.terminal-command)");
+        for (let i = outputNodes.length - 1; i >= 0; i--) {
+            const text = (outputNodes[i].innerText || outputNodes[i].textContent || "").trim();
+            if (text.length > 0) {
+                return text;
+            }
+        }
+        return "";
+    }
+
+    function copyTextFallback(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+            ok = document.execCommand("copy");
+        } catch (_err) {
+            ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+    }
+
+    btnCopy.addEventListener("click", async function () {
+        const text = getLastOutputText();
+        if (!text) {
+            flashButton(btnCopy, "Empty", "Copy");
+            return;
+        }
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+                flashButton(btnCopy, "Copied!", "Copy");
+            } else if (copyTextFallback(text)) {
+                flashButton(btnCopy, "Copied!", "Copy");
+            } else {
+                flashButton(btnCopy, "Failed", "Copy");
+            }
+        } catch (_err) {
+            if (copyTextFallback(text)) {
+                flashButton(btnCopy, "Copied!", "Copy");
+            } else {
+                flashButton(btnCopy, "Failed", "Copy");
+            }
+        }
+    });
+
+    btnPaste.addEventListener("click", async function () {
+        try {
+            if (navigator.clipboard && navigator.clipboard.readText) {
+                const text = await navigator.clipboard.readText();
+                if (text) {
+                    const start = input.selectionStart != null ? input.selectionStart : input.value.length;
+                    const end = input.selectionEnd != null ? input.selectionEnd : start;
+                    input.value = input.value.slice(0, start) + text + input.value.slice(end);
+                    const nextPos = start + text.length;
+                    input.setSelectionRange(nextPos, nextPos);
+                    autoResizeInput();
+                    hideCompletions();
+                }
+            } else {
+                flashButton(btnPaste, "Hold", "Paste");
+            }
+        } catch (_err) {
+            flashButton(btnPaste, "Hold", "Paste");
+        }
+        input.focus();
+    });
+
+    btnClear.addEventListener("click", function () {
+        term.clear();
+        hideCompletions();
+        input.focus();
+    });
+
+    applyMobileMode(mobileQuery.matches);
 }
 
 var numbat;
