@@ -239,7 +239,12 @@ pub fn _get_chemical_compound_data_raw(
     let properties = properties.or_else(|| {
         crate::pubchem::fetch_and_cache(
             &pattern,
-            &["ConnectivitySMILES", "IUPACName", "ExactMass", "MolecularWeight"],
+            &[
+                "ConnectivitySMILES",
+                "IUPACName",
+                "ExactMass",
+                "MolecularWeight",
+            ],
         )
     });
 

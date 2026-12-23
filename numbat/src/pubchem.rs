@@ -17,10 +17,7 @@ pub fn cache_get(name: &str) -> Option<HashMap<String, String>> {
 pub fn cache_set_from_json(name: &str, json_str: &str) -> bool {
     let parsed = parse_pubchem_json(json_str);
     if let Some(map) = parsed {
-        cache()
-            .lock()
-            .unwrap()
-            .insert(name.to_lowercase(), map);
+        cache().lock().unwrap().insert(name.to_lowercase(), map);
         true
     } else {
         false
@@ -62,10 +59,7 @@ fn parse_pubchem_json(json_str: &str) -> Option<HashMap<String, String>> {
 }
 
 #[cfg(feature = "fetch-pubchem")]
-pub fn fetch_and_cache(
-    name: &str,
-    properties: &[&str],
-) -> Option<HashMap<String, String>> {
+pub fn fetch_and_cache(name: &str, properties: &[&str]) -> Option<HashMap<String, String>> {
     let result = numbat_pubchem::fetch_pubchem_properties(name, properties)?;
     cache()
         .lock()
